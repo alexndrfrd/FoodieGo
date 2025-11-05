@@ -1,8 +1,8 @@
 # Development Dockerfile
 FROM node:20-alpine
 
-# Install PostgreSQL client for Prisma migrations
-RUN apk add --no-cache postgresql-client
+# Install PostgreSQL client and OpenSSL for Prisma
+RUN apk add --no-cache postgresql-client openssl
 
 WORKDIR /app
 
