@@ -22,7 +22,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     // Log slow queries in development
     if (process.env.NODE_ENV === 'development') {
       // @ts-ignore
-      this.$on('query', (e) => {
+      this.$on('query', (e: any) => {
         if (e.duration > 1000) {
           this.logger.warn(`Slow query detected (${e.duration}ms): ${e.query}`);
         }

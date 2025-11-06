@@ -35,7 +35,7 @@ export class OrdersController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Create a new order' })
   @ApiResponse({ status: 201, description: 'Order created successfully' })
-  @ApiResponse({ status: 404, description: 'Restaurant or menu item not found' }}
+  @ApiResponse({ status: 404, description: 'Restaurant or menu item not found' })
   async create(
     @CurrentUser() user: User,
     @Body() createOrderDto: CreateOrderDto,
@@ -68,7 +68,7 @@ export class OrdersController {
 
   @Get('restaurant/:restaurantId')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.restaurant_owner, UserRole.staff, UserRole.admin)
+  @Roles(UserRole.restaurant_owner, UserRole.restaurant_staff, UserRole.admin)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get restaurant orders' })
   @ApiQuery({ name: 'date', required: false, type: String })
@@ -134,7 +134,7 @@ export class OrdersController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Update order' })
-  @ApiResponse({ status: 200, description: 'Order updated successfully' }}
+  @ApiResponse({ status: 200, description: 'Order updated successfully' })
   async update(
     @Param('id') id: string,
     @CurrentUser() user: User,
@@ -145,7 +145,7 @@ export class OrdersController {
 
   @Patch(':id/status')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.restaurant_owner, UserRole.staff, UserRole.admin)
+  @Roles(UserRole.restaurant_owner, UserRole.restaurant_staff, UserRole.admin)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Update order status (staff/kitchen)' })
   @ApiResponse({ status: 200, description: 'Status updated successfully' })

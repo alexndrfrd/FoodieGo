@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateFloorPlanDto, UpdateFloorPlanDto, CreateTableDto, UpdateTableDto } from './dto';
-import { FloorPlan, Table } from '@prisma/client';
+import { FloorPlan, Table, TableStatus, OrderStatus } from '@prisma/client';
 
 @Injectable()
 export class FloorPlansService {
@@ -20,14 +20,28 @@ export class FloorPlansService {
     // Verify restaurant ownership
     await this.verifyRestaurantOwnership(restaurantId, ownerId);
 
+    // Attach to the restaurant's primary location
+    const location = await this.prisma.restaurantLocation.findFirst({
+      where: { restaurantId },
+      orderBy: { isPrimary: 'desc' },
+    });
+
+    if (!location) {
+      throw new NotFoundException('No location found for restaurant');
+    }
+
+    const { canvasWidth, canvasHeight, backgroundImageUrl, description, name } = createFloorPlanDto as any;
+
     return this.prisma.floorPlan.create({
       data: {
-        ...createFloorPlanDto,
-        restaurantId,
+        name,
+        width: canvasWidth ?? 1000,
+        height: canvasHeight ?? 800,
+        backgroundImageUrl,
+        objects: '[]',
+        location: { connect: { id: location.id } },
       },
-      include: {
-        tables: true,
-      },
+      include: { tables: true },
     });
   }
 
@@ -36,12 +50,8 @@ export class FloorPlansService {
    */
   async findFloorPlansByRestaurant(restaurantId: string) {
     return this.prisma.floorPlan.findMany({
-      where: { restaurantId },
-      include: {
-        tables: {
-          orderBy: { tableNumber: 'asc' },
-        },
-      },
+      where: { location: { restaurantId } },
+      include: { tables: { orderBy: { tableNumber: 'asc' } } },
       orderBy: { name: 'asc' },
     });
   }
@@ -73,7 +83,11 @@ export class FloorPlansService {
       throw new NotFoundException('Floor plan not found');
     }
 
-    await this.verifyRestaurantOwnership(floorPlan.restaurantId, ownerId);
+    const loc = await this.prisma.floorPlan.findUnique({
+      where: { id },
+      include: { location: true },
+    });
+    await this.verifyRestaurantOwnership(loc.location.restaurantId, ownerId);
 
     return this.prisma.floorPlan.update({
       where: { id },
@@ -93,7 +107,8 @@ export class FloorPlansService {
       throw new NotFoundException('Floor plan not found');
     }
 
-    await this.verifyRestaurantOwnership(floorPlan.restaurantId, ownerId);
+    const fl = await this.prisma.floorPlan.findUnique({ where: { id }, include: { location: true } });
+    await this.verifyRestaurantOwnership(fl.location.restaurantId, ownerId);
 
     return this.prisma.floorPlan.delete({
       where: { id },
@@ -115,13 +130,23 @@ export class FloorPlansService {
       throw new NotFoundException('Floor plan not found');
     }
 
-    await this.verifyRestaurantOwnership(floorPlan.restaurantId, ownerId);
+    const ownerLoc = await this.prisma.floorPlan.findUnique({ where: { id: floorPlanId }, include: { location: true } });
+    await this.verifyRestaurantOwnership(ownerLoc.location.restaurantId, ownerId);
+
+    const {
+      positionX,
+      positionY,
+      maxCapacity,
+      ...rest
+    } = (createTableDto as any) || {};
 
     return this.prisma.table.create({
       data: {
-        ...createTableDto,
-        floorPlanId,
-        restaurantId: floorPlan.restaurantId,
+        ...rest,
+        x: positionX ?? rest.x ?? 0,
+        y: positionY ?? rest.y ?? 0,
+        capacity: rest.capacity ?? maxCapacity ?? rest.maxCapacity ?? rest.capacity ?? 2,
+        floorPlan: { connect: { id: floorPlanId } },
       },
     });
   }
@@ -141,10 +166,8 @@ export class FloorPlansService {
    */
   async findTablesByRestaurant(restaurantId: string) {
     return this.prisma.table.findMany({
-      where: { restaurantId },
-      include: {
-        floorPlan: true,
-      },
+      where: { floorPlan: { location: { restaurantId } } },
+      include: { floorPlan: true },
       orderBy: { tableNumber: 'asc' },
     });
   }
@@ -174,12 +197,14 @@ export class FloorPlansService {
       throw new NotFoundException('Table not found');
     }
 
-    await this.verifyRestaurantOwnership(table.restaurantId, ownerId);
+    const tbl = await this.prisma.table.findUnique({ where: { id }, include: { floorPlan: { include: { location: true } } } });
+    await this.verifyRestaurantOwnership(tbl.floorPlan.location.restaurantId, ownerId);
 
-    return this.prisma.table.update({
-      where: { id },
-      data: updateTableDto,
-    });
+    const mappedUpdate: any = { ...updateTableDto };
+    if (mappedUpdate.positionX !== undefined) { mappedUpdate.x = mappedUpdate.positionX; delete mappedUpdate.positionX; }
+    if (mappedUpdate.positionY !== undefined) { mappedUpdate.y = mappedUpdate.positionY; delete mappedUpdate.positionY; }
+    if (mappedUpdate.maxCapacity !== undefined) { mappedUpdate.capacity = mappedUpdate.maxCapacity; delete mappedUpdate.maxCapacity; }
+    return this.prisma.table.update({ where: { id }, data: mappedUpdate });
   }
 
   /**
@@ -191,7 +216,8 @@ export class FloorPlansService {
       throw new NotFoundException('Table not found');
     }
 
-    await this.verifyRestaurantOwnership(table.restaurantId, ownerId);
+    const t2 = await this.prisma.table.findUnique({ where: { id }, include: { floorPlan: { include: { location: true } } } });
+    await this.verifyRestaurantOwnership(t2.floorPlan.location.restaurantId, ownerId);
 
     return this.prisma.table.delete({
       where: { id },
@@ -212,28 +238,20 @@ export class FloorPlansService {
       throw new NotFoundException('Table not found');
     }
 
-    await this.verifyRestaurantOwnership(table.restaurantId, ownerId);
+    const ownerCtx = await this.prisma.table.findUnique({ where: { id }, include: { floorPlan: { include: { location: true } } } });
+    await this.verifyRestaurantOwnership(ownerCtx.floorPlan.location.restaurantId, ownerId);
 
     return this.prisma.table.update({
       where: { id },
-      data: {
-        positionX: x,
-        positionY: y,
-      },
+      data: { x, y },
     });
   }
 
   /**
    * Update table status
    */
-  async updateTableStatus(
-    id: string,
-    status: string,
-  ): Promise<Table> {
-    return this.prisma.table.update({
-      where: { id },
-      data: { status },
-    });
+  async updateTableStatus(id: string, status: TableStatus): Promise<Table> {
+    return this.prisma.table.update({ where: { id }, data: { status } });
   }
 
   /**
@@ -250,14 +268,12 @@ export class FloorPlansService {
     // Get all tables that can accommodate the party size
     const tables = await this.prisma.table.findMany({
       where: {
-        restaurantId,
+        floorPlan: { location: { restaurantId } },
         minCapacity: { lte: partySize },
-        maxCapacity: { gte: partySize },
+        capacity: { gte: partySize },
         isActive: true,
       },
-      include: {
-        floorPlan: true,
-      },
+      include: { floorPlan: true },
     });
 
     // Check which tables have no conflicting reservations
@@ -310,16 +326,8 @@ export class FloorPlansService {
       this.prisma.reservation.count({
         where: { tableId },
       }),
-      this.prisma.reservation.count({
-        where: { tableId, status: 'completed' },
-      }),
-      this.prisma.order.aggregate({
-        where: {
-          reservation: { tableId },
-          status: 'completed',
-        },
-        _sum: { total: true },
-      }),
+      this.prisma.reservation.count({ where: { tableId, status: 'completed' as any } }),
+      this.prisma.order.aggregate({ where: { reservation: { tableId }, status: OrderStatus.served }, _sum: { total: true } }),
     ]);
 
     return {

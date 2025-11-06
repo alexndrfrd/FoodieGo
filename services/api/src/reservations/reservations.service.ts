@@ -58,8 +58,8 @@ export class ReservationsService {
       data: {
         ...createReservationDto,
         userId,
-        status: 'pending',
-      },
+        status: 'pending' as any,
+      } as any,
       include: {
         restaurant: true,
         table: true,
@@ -346,8 +346,8 @@ export class ReservationsService {
 
     // Generate time slots (e.g., every 30 minutes)
     const slots: Date[] = [];
-    const dayOfWeek = date.toLocaleDateString('en-US', { weekday: 'lowercase' });
-    const hours = restaurant.operatingHours as any;
+    const dayOfWeek = date.toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
+    const hours = (restaurant as any).operatingHours;
 
     if (hours && hours[dayOfWeek] && !hours[dayOfWeek].closed) {
       const openTime = hours[dayOfWeek].open;
@@ -438,12 +438,16 @@ export class ReservationsService {
     time: Date,
     partySize: number,
   ) {
-    // Get tables that can accommodate party size
+    // Get tables that can accommodate party size via FloorPlan
     const tables = await this.prisma.table.findMany({
       where: {
-        restaurantId,
+        floorPlan: {
+          location: {
+            restaurantId: restaurantId,
+          },
+        },
         minCapacity: { lte: partySize },
-        maxCapacity: { gte: partySize },
+        capacity: { gte: partySize }, // Note: schema uses 'capacity' not 'maxCapacity'
         isActive: true,
       },
     });

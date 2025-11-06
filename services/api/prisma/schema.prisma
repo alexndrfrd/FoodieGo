@@ -63,6 +63,14 @@ enum OrderStatus {
   cancelled
 }
 
+enum OrderType {
+  dine_in
+  takeout
+  delivery
+  kiosk
+  qr
+}
+
 enum PaymentStatus {
   pending
   processing
@@ -459,6 +467,8 @@ model MenuItem {
   displayOrder Int @default(0) @map("display_order")
   
   category MenuCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  // Relations
+  orderItems OrderItem[]
   
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -550,7 +560,7 @@ model Order {
   tableId       String? @map("table_id")
   
   // Order Type
-  orderType String @map("order_type")
+  orderType OrderType @map("order_type")
   
   // Tab System
   isTabOpen   Boolean   @default(false) @map("is_tab_open")
@@ -580,12 +590,32 @@ model Order {
   user        User?              @relation(fields: [userId], references: [id])
   restaurant  Restaurant         @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   reservation Reservation?       @relation(fields: [reservationId], references: [id])
+  items       OrderItem[]
   
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
   completedAt DateTime? @map("completed_at")
 
   @@map("orders")
+}
+
+model OrderItem {
+  id           String   @id @default(uuid())
+  orderId      String   @map("order_id")
+  menuItemId   String   @map("menu_item_id")
+
+  quantity     Int
+  price        Decimal  @db.Decimal(10, 2)
+  total        Decimal  @db.Decimal(10, 2)
+  specialInstructions String? @map("special_instructions")
+
+  order    Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItem MenuItem @relation(fields: [menuItemId], references: [id])
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("order_items")
 }
 
 model Review {

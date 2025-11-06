@@ -1,0 +1,28 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Promo banner marquee */
+.marquee-container {
+  position: relative;
+  overflow: hidden;
+}
+.marquee-track {
+  display: flex;
+  gap: 1.5rem;
+  width: max-content;
+  animation: marquee 25s linear infinite;
+  will-change: transform;
+}
+@keyframes marquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+:root { color-scheme: light dark; }
+
+body { @apply bg-white text-gray-900 dark:bg-gray-950 dark:text-gray-100; }
+
+.container { @apply max-w-6xl mx-auto px-4; }
+
+

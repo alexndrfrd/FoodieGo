@@ -206,7 +206,7 @@ export class MenusController {
   @Roles(UserRole.restaurant_owner, UserRole.admin)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Delete menu item' })
-  @ApiResponse({ status: 200, description: 'Item deleted successfully' }}
+  @ApiResponse({ status: 200, description: 'Item deleted successfully' })
   async deleteItem(@Param('id') id: string, @CurrentUser() user: User) {
     return this.menusService.deleteItem(id, user.id);
   }

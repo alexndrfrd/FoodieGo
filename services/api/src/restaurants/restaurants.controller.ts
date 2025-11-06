@@ -53,13 +53,15 @@ export class RestaurantsController {
   @ApiQuery({ name: 'city', required: false, type: String })
   @ApiResponse({ status: 200, description: 'Restaurants retrieved successfully' })
   async findAll(
-    @Query('skip', ParseIntPipe) skip?: number,
-    @Query('take', ParseIntPipe) take?: number,
+    @Query('skip') skip?: string,
+    @Query('take') take?: string,
     @Query('city') city?: string,
   ) {
+    const s = typeof skip === 'string' ? parseInt(skip, 10) : undefined;
+    const t = typeof take === 'string' ? parseInt(take, 10) : undefined;
     return this.restaurantsService.findAll({
-      skip,
-      take,
+      skip: Number.isFinite(s as number) ? (s as number) : undefined,
+      take: Number.isFinite(t as number) ? (t as number) : undefined,
       where: city
         ? {
             locations: {
@@ -85,11 +87,14 @@ export class RestaurantsController {
     @Query('query') query?: string,
     @Query('city') city?: string,
     @Query('cuisineTypes') cuisineTypes?: string[],
-    @Query('priceRange', ParseIntPipe) priceRange?: number,
+    @Query('priceRange') priceRangeStr?: string,
     @Query('features') features?: string[],
-    @Query('skip', ParseIntPipe) skip?: number,
-    @Query('take', ParseIntPipe) take?: number,
+    @Query('skip') skipStr?: string,
+    @Query('take') takeStr?: string,
   ) {
+    const priceRange = typeof priceRangeStr === 'string' ? parseInt(priceRangeStr, 10) : undefined;
+    const skip = typeof skipStr === 'string' ? parseInt(skipStr, 10) : undefined;
+    const take = typeof takeStr === 'string' ? parseInt(takeStr, 10) : undefined;
     return this.restaurantsService.search({
       query,
       city,
@@ -109,8 +114,9 @@ export class RestaurantsController {
   @ApiResponse({ status: 200, description: 'Trending restaurants' })
   async getTrending(
     @Query('city') city?: string,
-    @Query('limit', ParseIntPipe) limit?: number,
+    @Query('limit') limitStr?: string,
   ) {
+    const limit = typeof limitStr === 'string' ? parseInt(limitStr, 10) : undefined;
     return this.restaurantsService.getTrending(city, limit);
   }
 

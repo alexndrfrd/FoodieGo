@@ -49,6 +49,12 @@ services:
       - JWT_REFRESH_EXPIRES_IN=30d
       - PORT=3000
       - NODE_ENV=development
+      - GOOGLE_CLIENT_ID=dummy
+      - GOOGLE_CLIENT_SECRET=dummy
+      - GOOGLE_CALLBACK_URL=http://localhost:3000/auth/google/callback
+      - FACEBOOK_APP_ID=dummy
+      - FACEBOOK_APP_SECRET=dummy
+      - FACEBOOK_CALLBACK_URL=http://localhost:3000/auth/facebook/callback
     ports:
       - "3000:3000"
     volumes:
@@ -60,6 +66,22 @@ services:
       redis:
         condition: service_healthy
     command: npm run dev
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: foodiego-web
+    environment:
+      - NEXT_PUBLIC_API_BASE_URL=http://localhost:3000/api/v1
+    ports:
+      - "3001:3001"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    command: sh -lc "npm i && npm run dev"
+    depends_on:
+      - api
 
 volumes:
   postgres_data:

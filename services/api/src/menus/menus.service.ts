@@ -227,12 +227,34 @@ export class MenusService {
 
     await this.verifyRestaurantOwnership(category.menu.restaurantId, ownerId);
 
-    return this.prisma.menuItem.create({
-      data: {
-        ...createItemDto,
-        categoryId,
-      },
-    });
+    const {
+      name,
+      description,
+      price,
+      imageUrl,
+      isAvailable,
+      displayOrder,
+      calories,
+      preparationTime,
+    } = createItemDto as any;
+
+    const data: any = {
+      name,
+      description,
+      price,
+      imageUrl,
+      isAvailable,
+      displayOrder,
+      calories,
+      restaurantId: category.menu.restaurantId,
+      category: { connect: { id: categoryId } },
+    };
+    if (typeof preparationTime === 'string') {
+      const parsed = parseInt(preparationTime, 10);
+      if (!isNaN(parsed)) data.preparationTime = parsed;
+    }
+
+    return this.prisma.menuItem.create({ data });
   }
 
   /**
@@ -284,14 +306,17 @@ export class MenusService {
       throw new NotFoundException('Menu item not found');
     }
 
-    await this.verifyRestaurantOwnership(
-      item.category.menu.restaurantId,
-      ownerId,
-    );
+    await this.verifyRestaurantOwnership((item as any).category.menu.restaurantId, ownerId);
+
+    const data: any = { ...updateItemDto };
+    if (typeof (data.preparationTime as any) === 'string') {
+      const parsed = parseInt(data.preparationTime as any, 10);
+      if (!isNaN(parsed)) data.preparationTime = parsed;
+    }
 
     return this.prisma.menuItem.update({
       where: { id },
-      data: updateItemDto,
+      data,
     });
   }
 
@@ -314,10 +339,7 @@ export class MenusService {
       throw new NotFoundException('Menu item not found');
     }
 
-    await this.verifyRestaurantOwnership(
-      item.category.menu.restaurantId,
-      ownerId,
-    );
+    await this.verifyRestaurantOwnership((item as any).category.menu.restaurantId, ownerId);
 
     return this.prisma.menuItem.delete({
       where: { id },
@@ -336,10 +358,7 @@ export class MenusService {
       throw new NotFoundException('Menu item not found');
     }
 
-    await this.verifyRestaurantOwnership(
-      item.category.menu.restaurantId,
-      ownerId,
-    );
+    await this.verifyRestaurantOwnership((item as any).category.menu.restaurantId, ownerId);
 
     return this.prisma.menuItem.update({
       where: { id },

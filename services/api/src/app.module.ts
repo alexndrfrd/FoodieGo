@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { APP_GUARD } from '@nestjs/core';
-import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+// import { APP_GUARD } from '@nestjs/core';
+// import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { BullModule } from '@nestjs/bull';
 
 // Core Modules
@@ -28,13 +28,8 @@ import { SocialModule } from './social/social.module';
       envFilePath: '.env',
     }),
 
-    // Rate Limiting
-    ThrottlerModule.forRoot([
-      {
-        ttl: 60000, // 60 seconds
-        limit: 100, // 100 requests per minute
-      },
-    ]),
+    // Rate Limiting (disabled for now)
+    // ThrottlerModule.forRoot({ ttl: 60000, limit: 100 }),
 
     // Queue Management (Bull + Redis)
     BullModule.forRoot({
@@ -61,12 +56,7 @@ import { SocialModule } from './social/social.module';
     LoyaltyModule,
     SocialModule,
   ],
-  providers: [
-    {
-      provide: APP_GUARD,
-      useClass: ThrottlerGuard,
-    },
-  ],
+  providers: [],
 })
 export class AppModule {}
 

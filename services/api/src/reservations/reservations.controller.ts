@@ -68,7 +68,7 @@ export class ReservationsController {
 
   @Get('restaurant/:restaurantId')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.restaurant_owner, UserRole.staff, UserRole.admin)
+  @Roles(UserRole.restaurant_owner, UserRole.restaurant_staff, UserRole.admin)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get restaurant reservations' })
   @ApiQuery({ name: 'date', required: false, type: String })
@@ -147,7 +147,7 @@ export class ReservationsController {
 
   @Patch(':id/status')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.restaurant_owner, UserRole.staff, UserRole.admin)
+  @Roles(UserRole.restaurant_owner, UserRole.restaurant_staff, UserRole.admin)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Update reservation status (staff only)' })
   @ApiResponse({ status: 200, description: 'Status updated successfully' })

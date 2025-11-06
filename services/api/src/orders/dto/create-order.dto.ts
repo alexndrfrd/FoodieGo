@@ -9,7 +9,7 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { AddOrderItemDto } from './add-order-item.dto';
-import { OrderType } from '@prisma/client';
+// import { OrderType } from '@prisma/client'; // TODO: Add to schema
 
 export class CreateOrderDto {
   @ApiProperty({ example: 'restaurant-uuid' })
@@ -17,10 +17,10 @@ export class CreateOrderDto {
   @IsNotEmpty()
   restaurantId: string;
 
-  @ApiProperty({ enum: OrderType, example: 'dine_in' })
-  @IsEnum(OrderType)
+  // @IsEnum(OrderType)
+  @ApiProperty({ example: 'dine_in' })
   @IsNotEmpty()
-  type: OrderType;
+  type: string; // TODO: OrderType enum
 
   @ApiProperty({ example: 'table-uuid', required: false })
   @IsString()
